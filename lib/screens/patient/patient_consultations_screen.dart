@@ -166,7 +166,7 @@ class _PatientConsultationsScreenState
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          "Dr. ${consultation.medecinId}",
+                          consultation.medecin?.nomComplet ?? "Médecin inconnu",
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,

@@ -10,7 +10,8 @@ import '../models/patient.dart';
 import '../models/medecin.dart';
 
 class ApiService {
-  static const String baseUrl = "http://localhost:5000/api"; // pour l'émulateur Android
+  static const String baseUrl = "http://localhost:5000/api"; 
+  // static const String baseUrl = "http://10.60.244.172:5000/api"; 
 
   static Future<String?> _getToken() async {
     print('🔑 Début de la récupération du Token...');
@@ -146,37 +147,64 @@ class ApiService {
   }
 
   // LISTER LES RENDEZ-VOUS D'UN PATIENT
-  static Future<List<Rendezvous>?> getRendezvousByPatient(
-    String patientId,
-  ) async {
-    final token = await _getToken();
-    if (token == null) {
-      print('🛑 GET RDV PATIENT - Token manquant.');
-      return null;
-    }
-    final url = Uri.parse("$baseUrl/rendezvous/patient/$patientId");
-    print('➡️ GET RDV PATIENT - Envoi vers: $url');
+static Future<List<Rendezvous>?> getRendezvousByPatient(
+  String patientId,
+) async {
+  print('🌀 GET RDV PATIENT - Début de la fonction avec patientId: $patientId');
 
-    try {
-      final response = await http.get(
-        url,
-        headers: {"Authorization": "Bearer $token"},
-      );
-      print('⬅️ GET RDV PATIENT - Statut de la réponse: ${response.statusCode}');
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as List;
-        print('✅ GET RDV PATIENT - ${data.length} rendez-vous récupérés.');
-        return data.map((json) => Rendezvous.fromJson(json)).toList();
-      } else {
-        print("❌ Erreur récupération rendez-vous patient - Code: ${response.statusCode}, Body: ${response.body}");
-        return null;
-      }
-    } catch (e) {
-      print("🚨 Exception récupération rendez-vous patient: $e");
-      return null;
-    }
+  final token = await _getToken();
+  if (token == null) {
+    print('🛑 GET RDV PATIENT - Token manquant.');
+    return null;
   }
+  print('🔑 GET RDV PATIENT - Token récupéré: $token');
+
+  final url = Uri.parse("$baseUrl/rendezvous/patient/$patientId");
+  print('➡️ GET RDV PATIENT - Envoi vers: $url');
+
+  try {
+    final response = await http.get(
+      url,
+      headers: {"Authorization": "Bearer $token"},
+    );
+    print('⬅️ GET RDV PATIENT - Statut de la réponse: ${response.statusCode}');
+    print('📦 GET RDV PATIENT - Body de la réponse: ${response.body}');
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      print('✅ GET RDV PATIENT - Type JSON reçu: ${data.runtimeType}');
+
+      if (data is List && data.isNotEmpty) {
+        print('✅ GET RDV PATIENT - ${data.length} rendez-vous récupérés.');
+        print('📦 JSON BRUT du premier RDV: ${data[0]}');
+
+        if (data[0] is Map) {
+          print('📦 Champ medecin du premier RDV: ${data[0]['medecin']}');
+        } else {
+          print('⚠️ Premier élément du JSON n’est pas un Map.');
+        }
+
+        final rendezvousList = data.map((json) {
+          print('🔹 Conversion RDV JSON -> Objet Dart: $json');
+          return Rendezvous.fromJson(json);
+        }).toList();
+
+        print('✅ GET RDV PATIENT - Liste Dart créée avec ${rendezvousList.length} objets.');
+        return rendezvousList;
+      } else {
+        print('⚠️ GET RDV PATIENT - Liste vide ou format inattendu.');
+        return [];
+      }
+    } else {
+      print("❌ GET RDV PATIENT - Erreur HTTP: ${response.statusCode}");
+      return null;
+    }
+  } catch (e, stackTrace) {
+    print("🚨 Exception récupération rendez-vous patient: $e");
+    print('📝 StackTrace: $stackTrace');
+    return null;
+  }
+}
 
   // LISTER LES RENDEZ-VOUS D'UN MÉDECIN
   static Future<List<Rendezvous>?> getRendezvousByMedecin(
@@ -715,36 +743,97 @@ class ApiService {
 
   // LISTER LES CONSULTATIONS D’UN PATIENT
   static Future<List<Consultation>?> getConsultationsByPatient(
-    String patientId,
-  ) async {
-    final token = await _getToken();
-    if (token == null) {
-      print('🛑 GET CONSULTATIONS PATIENT - Token manquant.');
-      return null;
-    }
-    final url = Uri.parse("$baseUrl/consultations/patient/$patientId");
-    print('➡️ GET CONSULTATIONS PATIENT - Envoi vers: $url (Patient ID: $patientId)');
+  String patientId,
+) async {
+  print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+  print("📌 [GET CONSULTATIONS PATIENT] Début de la requête");
+  print("🆔 Patient ID reçu (argument): $patientId");
 
-    try {
-      final response = await http.get(
-        url,
-        headers: {"Authorization": "Bearer $token"},
-      );
-      print('⬅️ GET CONSULTATIONS PATIENT - Statut de la réponse: ${response.statusCode}');
+  // Récupérer le token
+  final token = await _getToken();
+  print("🔑 Token récupéré: ${token != null ? token.substring(0, 15) + '...' : 'Aucun !'}");
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as List;
-        print('✅ GET CONSULTATIONS PATIENT - ${data.length} consultations récupérées.');
-        return data.map((json) => Consultation.fromJson(json)).toList();
-      } else {
-        print("❌ Erreur récupération consultations patient - Code: ${response.statusCode}, Body: ${response.body}");
+  if (token == null) {
+    print('🛑 [GET CONSULTATIONS PATIENT] ERREUR : Token manquant.');
+    return null;
+  }
+
+  // Préparer l'URL
+  final url = Uri.parse("$baseUrl/consultations/patient/$patientId");
+
+  print("➡️ Envoi GET vers: $url");
+  print("📤 Headers envoyés: Authorization: Bearer <token>");
+
+  try {
+    final response = await http.get(
+      url,
+      headers: {"Authorization": "Bearer $token"},
+    );
+
+    print("⬅️ [GET CONSULTATIONS PATIENT] Statut HTTP reçu: ${response.statusCode}");
+    print("📥 Réponse brute: ${response.body}");
+
+    // Si succès
+    if (response.statusCode == 200) {
+      print("📦 Tentative décodage JSON…");
+
+      dynamic decoded;
+      try {
+        decoded = jsonDecode(response.body);
+      } catch (e) {
+        print("❌ ERREUR JSON : Impossible de décoder la réponse → $e");
         return null;
       }
-    } catch (e) {
-      print("🚨 Exception récupération consultations patient: $e");
+
+      if (decoded is! List) {
+        print("⚠️ ERREUR : JSON reçu n'est pas un tableau ! Type: ${decoded.runtimeType}");
+        return null;
+      }
+
+      print("📊 Nombre de consultations reçues: ${decoded.length}");
+
+      if (decoded.isEmpty) {
+        print("ℹ️ Aucun résultat trouvé pour ce patient.");
+        return [];
+      }
+
+      // Log détaillé des premières entrées
+      for (int i = 0; i < decoded.length; i++) {
+        print("📝 Consultation index $i : ${decoded[i]}");
+      }
+
+      print("🔄 Conversion JSON → List<Consultation>…");
+
+      try {
+        final consultations = decoded
+            .map((json) => Consultation.fromJson(json))
+            .toList();
+
+        print("✅ Conversion réussie !");
+        print("📚 Total objets Consultation créés: ${consultations.length}");
+        print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+
+        return consultations;
+      } catch (e) {
+        print("❌ ERREUR conversion Consultation.fromJson : $e");
+        return null;
+      }
+
+    } else {
+      print("❌ [GET CONSULTATIONS PATIENT] Erreur serveur !");
+      print("📌 Code: ${response.statusCode}");
+      print("📌 Body: ${response.body}");
+      print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
       return null;
     }
+
+  } catch (e) {
+    print("🚨 Exception réseau lors de la récupération consultations: $e");
+    print("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━");
+    return null;
   }
+}
+
 
   // LISTER LES CONSULTATIONS D’UN MÉDECIN
   static Future<List<Consultation>?> getConsultationsByMedecin(

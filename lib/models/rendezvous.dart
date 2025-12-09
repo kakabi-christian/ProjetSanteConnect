@@ -1,4 +1,4 @@
-// lib/models/rendezvous.dart
+import 'medecin.dart';
 
 class Rendezvous {
   final String id;
@@ -7,14 +7,16 @@ class Rendezvous {
   final DateTime date;
   final String status;
   final String notes;
+  final Medecin? medecin; // <-- Ajouter ça
 
   Rendezvous({
     required this.id,
     required this.patientId,
     required this.medecinId,
     required this.date,
-    this.status = "PENDING",
-    this.notes = "",
+    required this.status,
+    required this.notes,
+    this.medecin,
   });
 
   factory Rendezvous.fromJson(Map<String, dynamic> json) {
@@ -23,8 +25,11 @@ class Rendezvous {
       patientId: json['patientId'],
       medecinId: json['medecinId'],
       date: DateTime.parse(json['date']),
-      status: json['status'] ?? "PENDING",
+      status: json['status'],
       notes: json['notes'] ?? "",
+      medecin: json['medecin'] != null
+          ? Medecin.fromJson(json['medecin'])
+          : null, // <-- Parse l'objet medecin
     );
   }
 
@@ -36,6 +41,7 @@ class Rendezvous {
       'date': date.toIso8601String(),
       'status': status,
       'notes': notes,
+      'medecin': medecin?.toJson(), // <-- serialize si présent
     };
   }
 }

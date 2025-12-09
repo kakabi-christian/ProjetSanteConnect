@@ -1,9 +1,12 @@
 // lib/models/consultation.dart
 
+import 'package:sante_connect_app/models/medecin.dart';
+
 class VitalSigns {
   final String bloodPressure;
   final int heartRate;
   final int bloodSugar;
+  
 
   VitalSigns({
     this.bloodPressure = "",
@@ -36,6 +39,8 @@ class Consultation {
   final String diagnostic;
   final String traitement;
   final VitalSigns vitalSigns;
+  final Medecin? medecin; // <-- Ajouter ça
+ 
 
   Consultation({
     required this.id,
@@ -45,6 +50,7 @@ class Consultation {
     required this.diagnostic,
     this.traitement = "",
     required this.vitalSigns,
+    this.medecin,
   });
 
   factory Consultation.fromJson(Map<String, dynamic> json) {
@@ -56,6 +62,9 @@ class Consultation {
       diagnostic: json['diagnostic'],
       traitement: json['traitement'] ?? "",
       vitalSigns: VitalSigns.fromJson(json['vitalSigns'] ?? {}),
+       medecin: json['medecin'] != null
+          ? Medecin.fromJson(json['medecin'])
+          : null, // <-- Parse l'objet medecin
     );
   }
 
@@ -68,6 +77,8 @@ class Consultation {
       'diagnostic': diagnostic,
       'traitement': traitement,
       'vitalSigns': vitalSigns.toJson(),
+      'medecin': medecin?.toJson(), // <-- serialize si présent
+
     };
   }
 }

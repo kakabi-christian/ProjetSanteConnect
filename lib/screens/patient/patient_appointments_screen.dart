@@ -4,7 +4,6 @@ import '../../services/api_service.dart';
 import '../../models/rendezvous.dart';
 import 'package:intl/intl.dart';
 
-
 class PatientAppointmentsScreen extends StatefulWidget {
   final String patientId;
 
@@ -15,11 +14,7 @@ class PatientAppointmentsScreen extends StatefulWidget {
 
   @override
   State<PatientAppointmentsScreen> createState() =>
-/*************  ✨ Windsurf Command ⭐  *************/
-/// Returns a new instance of [_PatientAppointmentsScreenState] which is a
-/// [_PatientAppointmentsScreenState] for the given [PatientAppointmentsScreen].
-///
-/*******  76519955-fff3-4094-bb10-759d06843c8b  *******/      _PatientAppointmentsScreenState();
+      _PatientAppointmentsScreenState();
 }
 
 class _PatientAppointmentsScreenState
@@ -46,6 +41,19 @@ class _PatientAppointmentsScreenState
       final appointments =
           await ApiService.getRendezvousByPatient(widget.patientId);
 
+      // ⚡ DEBUG - Ajoute ces prints pour voir ce que tu reçois
+      if (appointments != null && appointments.isNotEmpty) {
+        print("📥 Premier RDV reçu:");
+        print("  - ID: ${appointments[0].id}");
+        print("  - MedecinId: ${appointments[0].medecinId}");
+        print("  - Medecin objet: ${appointments[0].medecin}");
+        if (appointments[0].medecin != null) {
+          print("  - Medecin nom: ${appointments[0].medecin!.nom}");
+          print("  - Medecin prenom: ${appointments[0].medecin!.prenom}");
+          print("  - Medecin nomComplet: ${appointments[0].medecin!.nomComplet}");
+        }
+      }
+
       if (appointments != null && mounted) {
         setState(() {
           _appointments = appointments;
@@ -62,7 +70,7 @@ class _PatientAppointmentsScreenState
         }
       }
     } catch (e) {
-      print("Erreur chargement rendez-vous: $e");
+      print("❌ Erreur chargement rendez-vous: $e");
       if (mounted) {
         setState(() => _isLoading = false);
       }
@@ -155,25 +163,6 @@ class _PatientAppointmentsScreenState
           ),
         ],
       ),
-      // floatingActionButton: FloatingActionButton.extended(
-      //   onPressed: () async {
-      //     final result = await Navigator.push(
-      //       context,
-      //       MaterialPageRoute(
-      //         builder: (context) => CreateAppointmentScreen(
-      //           patientId: widget.patientId,
-      //         ),
-      //       ),
-      //     );
-      //     // Si le rendez-vous a été créé avec succès, recharger la liste
-      //     if (result == true) {
-      //       _loadAppointments();
-      //     }
-      //   },
-      //   backgroundColor: accentColor,
-      //   icon: const Icon(Icons.add),
-      //   label: const Text("Nouveau RDV"),
-      // ),
     );
   }
 
@@ -297,8 +286,9 @@ class _PatientAppointmentsScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        // ⚡ CORRECTION 1: Enlève le "Dr." car nomComplet le contient déjà
                         Text(
-                          "Dr. ${rdv.medecinId}",
+                          rdv.medecin?.nomComplet ?? "Médecin inconnu",
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -306,6 +296,19 @@ class _PatientAppointmentsScreenState
                           ),
                         ),
                         const SizedBox(height: 4),
+                        // ⚡ AJOUT: Affiche la spécialité si disponible
+                        if (rdv.medecin?.specialite != null && rdv.medecin!.specialite!.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text(
+                              rdv.medecin!.specialite!,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.grey[600],
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ),
                         Row(
                           children: [
                             Icon(Icons.calendar_today,
@@ -444,11 +447,33 @@ class _PatientAppointmentsScreenState
                 ),
               ),
               const SizedBox(height: 20),
-              _buildDetailRow(Icons.medical_services, "Médecin",
-                  "Dr. ${rdv.medecinId}"),
+              // ⚡ CORRECTION 2: Utilise medecin?.nomComplet au lieu de medecinId
+              _buildDetailRow(
+                Icons.medical_services,
+                "Médecin",
+                rdv.medecin?.nomComplet ?? "Médecin inconnu",
+              ),
+              // ⚡ AJOUT: Affiche la spécialité
+              if (rdv.medecin?.specialite != null && rdv.medecin!.specialite!.isNotEmpty)
+                _buildDetailRow(
+                  Icons.local_hospital,
+                  "Spécialité",
+                  rdv.medecin!.specialite!,
+                ),
+              // ⚡ AJOUT: Affiche le téléphone si disponible
+              if (rdv.medecin?.telephone != null && rdv.medecin!.telephone!.isNotEmpty)
+                _buildDetailRow(
+                  Icons.phone,
+                  "Téléphone",
+                  rdv.medecin!.telephone!,
+                ),
               _buildDetailRow(Icons.calendar_today, "Date", formattedDate),
               _buildDetailRow(Icons.access_time, "Heure", formattedTime),
-              _buildDetailRow(Icons.info_outline, "Statut", rdv.status),
+              _buildDetailRow(
+                Icons.info_outline,
+                "Statut",
+                _getStatusLabel(rdv.status),
+              ),
               if (rdv.notes.isNotEmpty)
                 _buildDetailRow(Icons.note, "Notes", rdv.notes),
               const SizedBox(height: 20),
@@ -474,6 +499,17 @@ class _PatientAppointmentsScreenState
         ),
       ),
     );
+  }
+
+  // ⚡ AJOUT: Helper pour formater le statut
+  String _getStatusLabel(String status) {
+    const statusLabels = {
+      'en_attente': 'En attente',
+      'confirme': 'Confirmé',
+      'annule': 'Annulé',
+      'termine': 'Terminé',
+    };
+    return statusLabels[status] ?? status;
   }
 
   Widget _buildDetailRow(IconData icon, String label, String value) {

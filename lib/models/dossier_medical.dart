@@ -16,6 +16,7 @@ class Medication {
       name: json['name'],
       dose: json['dose'],
       frequency: json['frequency'],
+      
     );
   }
 

@@ -29,7 +29,7 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
   bool _isLoading = true;
 
   // Couleurs de l'application
-  final Color primaryColor = const Color(0xFF2196F3);
+  final Color primaryColor = const Color.fromRGBO(33, 150, 243, 1);
   final Color secondaryColor = const Color(0xFF00BCD4);
   final Color accentColor = const Color(0xFFFF9800);
   final Color backgroundColor = const Color(0xFFF5F5F5);
