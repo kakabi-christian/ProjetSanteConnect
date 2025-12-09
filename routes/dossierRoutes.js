@@ -9,8 +9,10 @@ router.post("/", authenticateToken, dossierController.createDossier);
 // Lister tous les dossiers
 router.get("/", authenticateToken, dossierController.getAllDossiers);
 
-// Lister dossiers d’un patient
-router.get("/patient/:patientId", authenticateToken, dossierController.getDossiersByPatient);
+// Lister dossiers d'un patient
+// ⚡ CHANGE :patientId EN :userId pour matcher ton controller
+router.get("/patient/:userId", authenticateToken, dossierController.getDossiersByPatient);
+//                    ^^^^^^^ Changé de patientId → userId
 
 // Mettre à jour un dossier
 router.put("/:id", authenticateToken, dossierController.updateDossier);

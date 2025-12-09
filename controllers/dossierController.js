@@ -1,15 +1,28 @@
+// controllers/dossierController.js
+
 const mongoose = require("mongoose");
 const DossierMedical = require("../models/DossierMedical");
+const User = require("../models/User");
 
-// Ajouter un dossier médical
+// =========================
+// 🔥 CRÉER UN DOSSIER
+// =========================
 exports.createDossier = async (req, res) => {
   try {
     console.log("📥 [CREATE DOSSIER] Requête reçue :", req.body);
 
     const { patientId, allergies, medications, vitalSigns, doctorNotes } = req.body;
 
+    if (!patientId) {
+      return res.status(400).json({ message: "patientId requis" });
+    }
+
+    console.log("📥 [CREATE DOSSIER] patientId reçu:", patientId);
+
+    // ⚡ NOUVEAU : On utilise directement l'UUID du patient
+    // Plus besoin de chercher dans la table Patient
     const dossier = await DossierMedical.create({
-      patientId: new mongoose.Types.ObjectId(patientId),  // 🔥 Correction IMPORTANTE
+      patientId: patientId, // UUID du user/patient
       allergies,
       medications,
       vitalSigns,
@@ -17,24 +30,22 @@ exports.createDossier = async (req, res) => {
     });
 
     console.log("✅ [CREATE DOSSIER] Nouveau dossier créé :", dossier);
-
     res.status(201).json({ message: "Dossier médical créé avec succès", dossier });
+
   } catch (err) {
     console.error("❌ [CREATE DOSSIER] Erreur :", err.message);
     res.status(500).json({ message: err.message });
   }
 };
 
-// Lister tous les dossiers
+// =========================
+// 🔥 LISTER TOUS LES DOSSIERS
+// =========================
 exports.getAllDossiers = async (req, res) => {
   try {
     console.log("📥 [GET ALL DOSSIERS] Récupération des dossiers...");
-
-    const dossiers = await DossierMedical.find()
-      .populate("patientId", "nom prenom");
-
+    const dossiers = await DossierMedical.find();
     console.log(`✅ [GET ALL DOSSIERS] ${dossiers.length} dossiers trouvés.`);
-
     res.json(dossiers);
   } catch (err) {
     console.error("❌ [GET ALL DOSSIERS] Erreur :", err.message);
@@ -42,43 +53,51 @@ exports.getAllDossiers = async (req, res) => {
   }
 };
 
-// Lister les dossiers d’un patient
+// =========================
+// 🔥 LISTER LES DOSSIERS D'UN PATIENT
+// =========================
 exports.getDossiersByPatient = async (req, res) => {
   try {
-    console.log("📥 [GET DOSSIERS BY PATIENT] ID patient :", req.params.patientId);
+    const userId = req.params.userId; // UUID du user/patient
+    
+    console.log("📥 [GET DOSSIERS BY PATIENT] userId reçu:", userId);
 
-    const patientId = new mongoose.Types.ObjectId(req.params.patientId); // 🔥 Correction
+    if (!userId) {
+      return res.status(400).json({ message: "userId manquant dans les paramètres" });
+    }
 
-    const dossiers = await DossierMedical.find({ patientId });
-
-    console.log(`✅ [GET DOSSIERS BY PATIENT] ${dossiers.length} dossiers trouvés.`);
-
+    // Cherche directement avec l'UUID
+    const dossiers = await DossierMedical.find({ patientId: userId });
+    
+    console.log(`✅ [GET DOSSIERS BY PATIENT] ${dossiers.length} dossiers trouvés`);
     res.json(dossiers);
+    
   } catch (err) {
-    console.error("❌ [GET DOSSIERS BY PATIENT] Erreur :", err.message);
+    console.error("❌ [GET DOSSIERS BY PATIENT] Erreur:", err.message);
     res.status(500).json({ message: err.message });
   }
 };
 
-// Mettre à jour un dossier médical
+// =========================
+// 🔥 METTRE À JOUR UN DOSSIER
+// =========================
 exports.updateDossier = async (req, res) => {
   try {
-    console.log("📥 [UPDATE DOSSIER] ID :", req.params.id);
+    const dossierId = req.params.id;
+    console.log("📥 [UPDATE DOSSIER] ID :", dossierId);
     console.log("📥 [UPDATE DOSSIER] Données reçues :", req.body);
 
-    // Si patientId arrive en string, on le convertit aussi
-    if (req.body.patientId) {
-      req.body.patientId = new mongoose.Types.ObjectId(req.body.patientId);
-    }
-
-    const updated = await DossierMedical.findByIdAndUpdate(
-      req.params.id,
+    const updated = await DossierMedical.findOneAndUpdate(
+      { id: dossierId }, // Utilise le champ 'id' (UUID) au lieu de _id
       req.body,
       { new: true }
     );
 
-    console.log("✅ [UPDATE DOSSIER] Dossier mis à jour :", updated);
+    if (!updated) {
+      return res.status(404).json({ message: "Dossier non trouvé" });
+    }
 
+    console.log("✅ [UPDATE DOSSIER] Dossier mis à jour :", updated);
     res.json({ message: "Dossier mis à jour", updated });
   } catch (err) {
     console.error("❌ [UPDATE DOSSIER] Erreur :", err.message);
@@ -86,15 +105,21 @@ exports.updateDossier = async (req, res) => {
   }
 };
 
-// Supprimer un dossier médical
+// =========================
+// 🔥 SUPPRIMER UN DOSSIER
+// =========================
 exports.deleteDossier = async (req, res) => {
   try {
-    console.log("📥 [DELETE DOSSIER] ID :", req.params.id);
+    const dossierId = req.params.id;
+    console.log("📥 [DELETE DOSSIER] ID :", dossierId);
 
-    const deleted = await DossierMedical.findByIdAndDelete(req.params.id);
+    const deleted = await DossierMedical.findOneAndDelete({ id: dossierId });
+
+    if (!deleted) {
+      return res.status(404).json({ message: "Dossier non trouvé" });
+    }
 
     console.log("⚠️ [DELETE DOSSIER] Dossier supprimé :", deleted);
-
     res.json({ message: "Dossier supprimé", deleted });
   } catch (err) {
     console.error("❌ [DELETE DOSSIER] Erreur :", err.message);

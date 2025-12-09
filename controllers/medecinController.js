@@ -1,6 +1,5 @@
 const Medecin = require("../models/Medecin");
 const User = require("../models/User");
-
 // Ajouter un médecin
 exports.createMedecin = async (req, res) => {
   try {

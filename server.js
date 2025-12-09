@@ -11,7 +11,7 @@ const medecinRoutes = require("./routes/medecinRoutes");
 const dossierRoutes = require("./routes/dossierRoutes");
 const rendezvousRoutes = require("./routes/rendezvousRoutes");
 const consultationRoutes = require("./routes/consultationRoutes");
-const profileRoutes = require("./routes/consultationRoutes");
+const profileRoutes = require("./routes/profile");
 const notificationRoutes = require("./routes/notificationRoutes");
 
 const app = express();
@@ -43,7 +43,7 @@ app.get("/", (req, res) => {
 
 // Lancement du serveur
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
+app.listen(PORT,"0.0.0.0", () => {
   console.log(`Serveur lancé sur le port ${PORT} 🚀`);
 });
 

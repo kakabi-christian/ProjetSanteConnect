@@ -74,33 +74,28 @@ exports.register = async (req, res) => {
 };
 
 // Connexion
+// Connexion
 exports.login = async (req, res) => {
   try {
     const { email, password } = req.body;
     console.log("💡 Tentative de login pour:", email);
 
-    // Vérifier si l'utilisateur existe
     const user = await User.findOne({ email });
     if (!user) {
       console.log("⚠️ Utilisateur non trouvé:", email);
       return res.status(400).json({ message: "Utilisateur non trouvé" });
     }
 
-    // Vérifier le mot de passe
     const validPassword = await bcrypt.compare(password, user.password);
     if (!validPassword) {
       console.log("⚠️ Mot de passe incorrect pour:", email);
       return res.status(400).json({ message: "Mot de passe incorrect" });
     }
 
-    // Déterminer l'ID à mettre dans le token
-    // Si c'est un patient, utiliser UUID (user.id), sinon MongoDB _id
-    const tokenId = user.role.toUpperCase() === "PATIENT" ? user.id : user._id;
-
-    // Générer le token JWT
+    // ✅ TOUJOURS utiliser l'UUID (user.id) pour TOUS les rôles
     const token = jwt.sign(
       {
-        id: tokenId,     // UUID pour patient, _id pour admin/médecin
+        id: user.id,     // ← UUID pour TOUS (patient, médecin, admin)
         email: user.email,
         role: user.role,
       },
@@ -109,7 +104,6 @@ exports.login = async (req, res) => {
     );
     console.log("🔑 Token généré pour:", email);
 
-    // Préparer les données à renvoyer sans le mot de passe
     const { password: _, ...userData } = user.toObject();
 
     res.json({ message: "Connexion réussie", token, user: userData });
